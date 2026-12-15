@@ -65,7 +65,8 @@ export default {
     if (path === '/api/leads') return leadResponse(request, env);
     const asset = assets[path === '/' ? '/index.html' : path];
     if (!asset || !['GET', 'HEAD'].includes(request.method)) return new Response('Not found', { status: 404 });
-    return new Response(request.method === 'HEAD' ? null : asset.body, {
+    const body = asset.base64 ? Uint8Array.from(atob(asset.body), char => char.charCodeAt(0)) : asset.body;
+    return new Response(request.method === 'HEAD' ? null : body, {
       headers: { 'Content-Type': asset.type }
     });
   }

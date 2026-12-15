@@ -18,6 +18,7 @@ async function submitLead(request, env) {
       Object.entries({ name: 80, whatsapp: 22, type: 80, zone: 160, budget: 80, time: 80, details: 1000 })
         .map(([key, limit]) => [key, typeof data?.[key] === 'string' ? data[key].trim().slice(0, limit) : ''])
     );
+    if (data?.purpose === 'sale') lead.type = 'Venda: ' + lead.type.slice(0, 73);
   } catch {
     return json({ ok: false }, 400);
   }

@@ -27,3 +27,14 @@
   .biography { grid-template-columns: minmax(0, 1fr); }
   .biography-photo { max-width: 360px; justify-self: center; }
 }
+
+.hero-sell-link {
+  display: inline-block;
+  margin: 14px 0 0 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lead.seller { background: var(--accent); color: var(--ink); }
+.lead.seller > div > p { color: var(--muted); }
+.lead.seller form { background: #fffdf8; }
+[data-lead-status]:empty { display: none; }

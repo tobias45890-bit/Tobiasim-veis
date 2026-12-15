@@ -1,10 +1,12 @@
+const hostingOrigin = 'https://floating-sandybrown-swan-12.hostingersite.com';
+
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
 async function submitLead(request, env) {
   const origin = request.headers.get('Origin');
-  if (origin && origin !== new URL(request.url).origin) return json({ ok: false }, 403);
+  if (origin && origin !== new URL(request.url).origin && origin !== hostingOrigin) return json({ ok: false }, 403);
   if (!env.LEADS_APPS_SCRIPT_URL || !env.TOKEN_INTEGRACION) return json({ ok: false }, 503);
 
   let lead;
@@ -39,10 +41,28 @@ async function submitLead(request, env) {
   return json({ ok: false }, 502);
 }
 
+async function leadResponse(request, env) {
+  const fromHosting = request.headers.get('Origin') === hostingOrigin;
+  const cors = fromHosting ? {
+    'Access-Control-Allow-Origin': hostingOrigin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Vary': 'Origin'
+  } : { 'Vary': 'Origin' };
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: fromHosting ? 204 : 403, headers: cors });
+  }
+  if (request.method !== 'POST') return new Response(null, { status: 405, headers: cors });
+  const response = await submitLead(request, env);
+  for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);
+  return response;
+}
+
 export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname;
-    if (path === '/api/leads' && request.method === 'POST') return submitLead(request, env);
+    if (path === '/api/leads') return leadResponse(request, env);
     const asset = assets[path === '/' ? '/index.html' : path];
     if (!asset || !['GET', 'HEAD'].includes(request.method)) return new Response('Not found', { status: 404 });
     return new Response(request.method === 'HEAD' ? null : asset.body, {
